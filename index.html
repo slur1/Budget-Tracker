@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Budget Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Delius&display=swap" rel="stylesheet">
+  <link rel="apple-touch-icon" sizes="180x180" href="favicon/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon/favicon-16x16.png">
+  <link rel="manifest" href="favicon/site.webmanifest">
+  <style>
+    body {
+      font-family: "Delius", cursive;
+      font-weight: 600;
+      font-style: normal;
+    }
+  </style>
+</head>
+
+<body class="bg-rose-200 min-h-screen py-8">
+  <!-- Added custom confirmation modal -->
+  <div id="confirmModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 max-w-sm mx-4 shadow-xl">
+      <div class="flex items-center mb-4">
+        <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center mr-3">
+          <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 16.5c-.77.833.192 2.5 1.732 2.5z">
+            </path>
+          </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-gray-900">Confirm Action</h3>
+      </div>
+      <p id="confirmMessage" class="text-gray-600 mb-6"></p>
+      <div class="flex space-x-3">
+        <button id="confirmCancel"
+          class="flex-1 px-4 py-2 text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 transition duration-200">
+          Cancel
+        </button>
+        <button id="confirmDelete"
+          class="flex-1 px-4 py-2 text-white bg-red-600 rounded-md hover:bg-red-700 transition duration-200">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4">
+
+    <div class="text-center mb-8">
+      <h1 class="text-3xl font-bold text-rose-500 mb-2">Budget Tracker</h1>
+      <p class="text-rose-400">Track your income and expenses</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div class="bg-green-100 rounded-lg p-6 border border-green-200">
+        <h3 class="text-lg font-semibold text-green-800 mb-2">Total Income</h3>
+        <p class="text-2xl font-bold text-green-600" id="totalIncome">₱0.00</p>
+      </div>
+      <div class="bg-red-100 rounded-lg p-6 border border-red-200">
+        <h3 class="text-lg font-semibold text-red-800 mb-2">Total Expenses</h3>
+        <p class="text-2xl font-bold text-red-600" id="totalExpenses">₱0.00</p>
+      </div>
+      <div class="bg-blue-100 rounded-lg p-6 border border-blue-200">
+        <h3 class="text-lg font-semibold text-blue-800 mb-2">Balance</h3>
+        <p class="text-2xl font-bold text-blue-600" id="balance">₱0.00</p>
+      </div>
+    </div>
+
+    <!-- Side by side container for Add Transaction and Bills -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+      <!-- Add Transaction Section -->
+      <div class="bg-white rounded-lg shadow-md p-4">
+        <h2 class="text-lg font-semibold text-gray-800 mb-3">Transactions</h2>
+        <form id="transactionForm" class="space-y-3 bg-gray-100 rounded-lg mb-4 p-3">
+          <h3 class="text-sm font-medium text-gray-700">Add New Transaction</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label for="transactionName" class="block text-sm font-medium text-gray-700 mb-1">Title</label>
+              <input type="text" id="transactionName" required
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                placeholder="e.g., Salary, Groceries">
+            </div>
+            <div>
+              <label for="transactionAmount" class="block text-sm font-medium text-gray-700 mb-1">Amount</label>
+              <input type="number" id="transactionAmount" step="0.01" min="0" required
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                placeholder="0.00">
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+            <div class="flex space-x-4 mt-2">
+              <label class="flex items-center">
+                <input type="radio" name="transactionType" value="income" required
+                  class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300">
+                <span class="ml-2 text-sm text-gray-700">Income</span>
+              </label>
+              <label class="flex items-center">
+                <input type="radio" name="transactionType" value="expense" required
+                  class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300">
+                <span class="ml-2 text-sm text-gray-700">Expense</span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <label for="transactionDescription" class="block text-sm font-medium text-gray-700 mb-1">Description
+              (Optional)</label>
+            <input type="text" id="transactionDescription"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              placeholder="e.g., Monthly salary, Grocery shopping at supermarket">
+          </div>
+          <button type="submit"
+            class="w-full bg-rose-400 text-white py-2 px-4 rounded-md hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-600 focus:ring-offset-2 transition duration-200 text-sm">
+            Add Transaction
+          </button>
+        </form>
+      </div>
+
+      <!-- Bills Section -->
+      <div class="bg-white rounded-lg shadow-md p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3">
+          <h2 class="text-lg font-semibold text-gray-800 mb-2 sm:mb-0">Bills</h2>
+          <button onclick="deleteAllBills()"
+            class="px-3 py-1.5 bg-red-600 text-white text-xs rounded-md hover:bg-red-700 transition duration-200 flex items-center self-start sm:self-auto">
+            <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+              </path>
+            </svg>
+            Delete All Bills
+          </button>
+        </div>
+
+        <form id="billForm" class="space-y-3 mb-4 p-3 bg-gray-100 rounded-lg">
+          <h3 class="text-sm font-medium text-gray-700">Add New Bill</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label for="billTitle" class="block text-sm font-medium text-gray-700 mb-1">Title</label>
+              <input type="text" id="billTitle" required
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                placeholder="e.g., Electricity Bill">
+            </div>
+            <div>
+              <label for="billAmount" class="block text-sm font-medium text-gray-700 mb-1">Amount</label>
+              <input type="number" id="billAmount" step="0.01" min="0" required
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                placeholder="0.00">
+            </div>
+          </div>
+          <div>
+            <label for="billDueDate" class="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
+            <input type="date" id="billDueDate" required
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+          </div>
+          <div>
+            <label for="billDescription" class="block text-sm font-medium text-gray-700 mb-1">Description
+              (Optional)</label>
+            <input type="text" id="billDescription"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              placeholder="e.g., Monthly electricity bill, Internet service provider">
+          </div>
+          <button type="submit"
+            class="bg-rose-400 text-white py-2 px-4 rounded-md hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-600 focus:ring-offset-2 transition duration-200 text-sm w-full">
+            Add Bill
+          </button>
+        </form>
+
+        <div class="space-y-2 max-h-64 overflow-y-auto" id="billsList">
+          <div id="noBills" class="text-center text-gray-500 py-3 text-sm">
+            No bills added yet. Add your first bill above!
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+      <!-- Added header with download and delete all buttons -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4">
+        <h2 class="text-xl font-semibold text-gray-800 mb-2 sm:mb-0">Transaction History</h2>
+        <div class="flex space-x-2">
+          <button onclick="downloadTransactionsPDF()"
+            class="px-4 py-2 bg-rose-400 text-white text-sm rounded-md hover:bg-rose-500 transition duration-200 flex items-center">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+              </path>
+            </svg>
+            Download PDF
+          </button>
+          <button onclick="deleteAllTransactions()"
+            class="px-4 py-2 bg-red-600 text-white text-sm rounded-md hover:bg-red-700 transition duration-200 flex items-center">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+              </path>
+            </svg>
+            Delete All
+          </button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full table-auto">
+          <thead>
+            <tr class="bg-gray-50">
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Date</th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Name</th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Description</th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Type</th>
+              <th class="px-4 py-2 text-right text-sm font-medium text-gray-700">Amount</th>
+              <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Action</th>
+            </tr>
+          </thead>
+          <tbody id="transactionsList" class="divide-y divide-gray-200">
+            <tr id="noTransactions">
+              <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                No transactions yet. Add your first transaction above!
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- footer-->
+  <footer class="max-w-7xl mx-auto mt-8 text-center text-sm text-gray-600">
+    <p>Budget Tracker made by jerico genciana</p>
+  </footer>
+
+  <script>
+    // Transaction data storage
+    let transactions = JSON.parse(localStorage.getItem('budgetTransactions')) || [];
+    let bills = JSON.parse(localStorage.getItem('budgetBills')) || [];
+
+    // DOM elements
+    const form = document.getElementById('transactionForm');
+    const billForm = document.getElementById('billForm');
+    const transactionsList = document.getElementById('transactionsList');
+    const billsList = document.getElementById('billsList');
+    const totalIncomeEl = document.getElementById('totalIncome');
+    const totalExpensesEl = document.getElementById('totalExpenses');
+    const balanceEl = document.getElementById('balance');
+    const noTransactionsEl = document.getElementById('noTransactions');
+    const noBillsEl = document.getElementById('noBills');
+
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmMessage = document.getElementById('confirmMessage');
+    const confirmCancel = document.getElementById('confirmCancel');
+    const confirmDelete = document.getElementById('confirmDelete');
+    let pendingAction = null;
+
+    function showConfirmation(message, action) {
+      confirmMessage.textContent = message;
+      pendingAction = action;
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    }
+
+    confirmCancel.addEventListener('click', function () {
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+      pendingAction = null;
+    });
+
+    confirmDelete.addEventListener('click', function () {
+      if (pendingAction) {
+        pendingAction();
+      }
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+      pendingAction = null;
+    });
+
+    // Close modal when clicking outside
+    confirmModal.addEventListener('click', function (e) {
+      if (e.target === confirmModal) {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        pendingAction = null;
+      }
+    });
+
+    // Initialize the app
+    function init() {
+      updateSummary();
+      renderTransactions();
+      renderBills();
+    }
+
+    billForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const title = document.getElementById('billTitle').value;
+      const amount = parseFloat(document.getElementById('billAmount').value);
+      const dueDate = document.getElementById('billDueDate').value;
+      const description = document.getElementById('billDescription').value;
+
+      const bill = {
+        id: Date.now(),
+        title: title,
+        amount: amount,
+        dueDate: dueDate,
+        description: description,
+        isPaid: false
+      };
+
+      bills.push(bill);
+      saveBills();
+      renderBills();
+      billForm.reset();
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const name = document.getElementById('transactionName').value;
+      const amount = parseFloat(document.getElementById('transactionAmount').value);
+      const type = document.querySelector('input[name="transactionType"]:checked').value;
+      const description = document.getElementById('transactionDescription').value;
+
+      const transaction = {
+        id: Date.now(),
+        name: name,
+        amount: amount,
+        description: description,
+        type: type,
+        date: new Date().toLocaleDateString(),
+        source: 'manual'
+      };
+
+      transactions.push(transaction);
+      saveTransactions();
+      updateSummary();
+      renderTransactions();
+      form.reset();
+    });
+
+    function saveBills() {
+      localStorage.setItem('budgetBills', JSON.stringify(bills));
+    }
+
+    // Save transactions to localStorage
+    function saveTransactions() {
+      localStorage.setItem('budgetTransactions', JSON.stringify(transactions));
+    }
+
+    function toggleBillPaid(billId) {
+      const bill = bills.find(b => b.id === billId);
+      if (!bill) return;
+
+      bill.isPaid = !bill.isPaid;
+
+      if (bill.isPaid) {
+        const transaction = {
+          id: Date.now(),
+          name: bill.title,
+          amount: bill.amount,
+          description: bill.description ? `${bill.description} - Due: ${bill.dueDate}` : `Bill payment - Due: ${bill.dueDate}`,
+          type: 'expense',
+          date: new Date().toLocaleDateString(),
+          source: 'bill', // Track that this came from a bill
+          billId: billId
+        };
+        transactions.push(transaction);
+        saveTransactions();
+      } else {
+        // Remove from transactions when unmarked
+        transactions = transactions.filter(t => t.billId !== billId);
+        saveTransactions();
+      }
+
+      saveBills();
+      updateSummary();
+      renderTransactions();
+      renderBills();
+    }
+
+    function deleteBill(billId) {
+      const bill = bills.find(b => b.id === billId);
+      showConfirmation(`Are you sure you want to delete the bill "${bill.title}"?`, function () {
+        // Remove associated transactions
+        transactions = transactions.filter(t => t.billId !== billId);
+        saveTransactions();
+
+        // Remove bill
+        bills = bills.filter(b => b.id !== billId);
+        saveBills();
+
+        updateSummary();
+        renderTransactions();
+        renderBills();
+      });
+    }
+
+    function deleteAllBills() {
+      if (bills.length === 0) {
+        showConfirmation('No bills to delete.', null);
+        return;
+      }
+
+      showConfirmation(`Are you sure you want to delete all ${bills.length} bills? This will also remove any associated transactions.`, function () {
+        // Remove all bill-related transactions
+        transactions = transactions.filter(t => t.source !== 'bill');
+        saveTransactions();
+
+        // Clear all bills
+        bills = [];
+        saveBills();
+
+        updateSummary();
+        renderTransactions();
+        renderBills();
+      });
+    }
+
+    function deleteAllTransactions() {
+      if (transactions.length === 0) {
+        showConfirmation('No transactions to delete.', null);
+        return;
+      }
+
+      showConfirmation(`Are you sure you want to delete all ${transactions.length} transactions? This action cannot be undone.`, function () {
+        // Reset paid status for bills that had transactions
+        bills.forEach(bill => {
+          if (bill.isPaid) {
+            bill.isPaid = false;
+          }
+        });
+        saveBills();
+
+        // Clear all transactions
+        transactions = [];
+        saveTransactions();
+
+        updateSummary();
+        renderTransactions();
+        renderBills();
+      });
+    }
+
+    function formatPeso(amount) {
+      return 'PHP' + " " + amount.toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function downloadTransactionsPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      // Calculate totals
+      const totalIncome = transactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      const totalExpenses = transactions
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      const balance = totalIncome - totalExpenses;
+
+      // Title
+      doc.setFontSize(20);
+      doc.setFont(undefined, 'bold');
+      doc.text('Transaction Report', 105, 20, { align: 'center' });
+
+      doc.setFontSize(10);
+      doc.setFont(undefined, 'normal');
+      doc.setTextColor(100, 100, 100);
+      const currentDate = new Date().toLocaleString('en-PH', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      doc.text(`Generated on: ${currentDate}`, 105, 28, { align: 'center' });
+      doc.setTextColor(0, 0, 0);
+
+      // Summary Section
+      doc.setFontSize(14);
+      doc.setFont(undefined, 'bold');
+      doc.text('Summary', 20, 40);
+
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'normal');
+
+      doc.text('Total Transactions:', 20, 50);
+      doc.text(transactions.length.toString(), 70, 50);
+
+      // Total Income
+      doc.text('Total Income:', 20, 57);
+      doc.setTextColor(0, 128, 0); // Green
+      doc.text(formatPeso(totalIncome), 70, 57);
+
+      // Total Expenses
+      doc.setTextColor(0, 0, 0); // Black
+      doc.text('Total Expenses:', 20, 64);
+      doc.setTextColor(255, 0, 0); // Red
+      doc.text(formatPeso(totalExpenses), 70, 64);
+
+      // Balance
+      doc.setTextColor(0, 0, 0); // Black
+      doc.text('Balance:', 20, 71);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(balance >= 0 ? 0 : 255, balance >= 0 ? 128 : 0, 0);
+      doc.text(formatPeso(balance), 70, 71);
+
+      // Transaction Details Section
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(14);
+      doc.setFont(undefined, 'bold');
+      doc.text('Transaction Details', 20, 87);
+
+      // Table Headers
+      doc.setFontSize(10);
+      doc.setFont(undefined, 'bold');
+      const startY = 97;
+
+      doc.text('Date', 20, startY);
+      doc.text('Description', 50, startY);
+      doc.text('Type', 110, startY);
+      doc.text('Amount', 140, startY);
+
+      // Header underline
+      doc.setLineWidth(0.5);
+      doc.line(20, startY + 2, 190, startY + 2);
+
+      // Table Rows
+      doc.setFont(undefined, 'normal');
+      let currentY = startY + 8;
+
+      transactions.forEach((transaction, index) => {
+        // Check if we need a new page
+        if (currentY > 270) {
+          doc.addPage();
+          currentY = 20;
+        }
+
+        // Date
+        doc.setTextColor(0, 0, 0);
+        doc.text(transaction.date, 20, currentY);
+
+        // Description (use name if description is empty)
+        const description = transaction.description || transaction.name;
+        doc.text(description, 50, currentY);
+
+        // Type
+        const typeText = transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1);
+        if (transaction.type === 'income') {
+          doc.setTextColor(0, 128, 0); // Green
+        } else {
+          doc.setTextColor(255, 0, 0); // Red
+        }
+        doc.text(typeText, 110, currentY);
+
+        // Amount
+        doc.text(formatPeso(transaction.amount), 140, currentY);
+
+        currentY += 7;
+      });
+
+      // Footer line
+      doc.setTextColor(0, 0, 0);
+      doc.setLineWidth(0.3);
+      doc.line(20, currentY + 2, 190, currentY + 2);
+
+      // Save the PDF
+      doc.save('transactions-report.pdf');
+    }
+
+    function renderBills() {
+      if (bills.length === 0) {
+        noBillsEl.style.display = 'block';
+        return;
+      }
+
+      noBillsEl.style.display = 'none';
+
+      const billsHTML = bills
+        .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate)) // Sort by due date
+        .map(bill => {
+          const isOverdue = new Date(bill.dueDate) < new Date() && !bill.isPaid;
+          const strikethrough = bill.isPaid ? 'line-through' : '';
+          const textColor = bill.isPaid ? 'text-gray-500' : (isOverdue ? 'text-red-600' : 'text-gray-900');
+
+          const billAmount = typeof bill.amount === 'number' && !isNaN(bill.amount) ? bill.amount : 0;
+
+          return `
+            <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg ${bill.isPaid ? 'bg-gray-50' : (isOverdue ? 'bg-red-50' : 'bg-white')}">
+              <div class="flex items-center space-x-4 flex-1">
+                <input type="checkbox" ${bill.isPaid ? 'checked' : ''} 
+                       onchange="toggleBillPaid(${bill.id})"
+                       class="h-4 w-4 text-rose-600 focus:ring-rose-500 border-gray-300 rounded">
+                <div class="flex-1">
+                  <div class="flex items-center justify-between">
+                    <h4 class="font-medium ${textColor} ${strikethrough}">${bill.title}</h4>
+                    <span class="font-bold ${textColor} ${strikethrough}">₱${billAmount.toFixed(2)}</span>
+                  </div>
+                  <p class="text-sm ${textColor} ${strikethrough}">Due: ${new Date(bill.dueDate).toLocaleDateString()}</p>
+                  ${bill.description ? `<p class="text-sm text-gray-600 ${strikethrough}">${bill.description}</p>` : ''}
+                  ${isOverdue ? '<p class="text-xs text-red-600 font-medium">OVERDUE</p>' : ''}
+                </div>
+              </div>
+              <button onclick="deleteBill(${bill.id})" 
+                      class="ml-4 text-red-600 hover:text-red-800 text-sm font-medium">
+                Delete
+              </button>
+            </div>
+          `;
+        }).join('');
+
+      billsList.innerHTML = billsHTML;
+    }
+
+    // Update summary cards
+    function updateSummary() {
+      const totalIncome = transactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      const totalExpenses = transactions
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      const balance = totalIncome - totalExpenses;
+
+      totalIncomeEl.textContent = formatPeso(totalIncome);
+      totalExpensesEl.textContent = formatPeso(totalExpenses);
+      balanceEl.textContent = formatPeso(balance);
+
+      // Update balance color based on positive/negative
+      if (balance >= 0) {
+        balanceEl.className = 'text-2xl font-bold text-blue-600';
+      } else {
+        balanceEl.className = 'text-2xl font-bold text-red-600';
+      }
+    }
+
+    // Render transactions list
+    function renderTransactions() {
+      if (transactions.length === 0) {
+        noTransactionsEl.style.display = 'table-row';
+        return;
+      }
+
+      noTransactionsEl.style.display = 'none';
+
+      const transactionsHTML = transactions
+        .sort((a, b) => b.id - a.id) // Sort by newest first
+        .map(transaction => `
+          <tr class="hover:bg-gray-50">
+            <td class="px-4 py-3 text-sm text-gray-900">${transaction.date}</td>
+            <td class="px-4 py-3 text-sm font-medium text-gray-900">${transaction.name}</td>
+            <td class="px-4 py-3 text-sm text-gray-600">${transaction.description || '-'}</td>
+            <td class="px-4 py-3 text-sm">
+              <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${transaction.type === 'income'
+            ? 'bg-green-100 text-green-800'
+            : 'bg-red-100 text-red-800'
+          }">
+                ${transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-sm text-right font-medium ${transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
+          }">
+              ${transaction.type === 'income' ? '+' : '-'}₱${transaction.amount.toFixed(2)}
+            </td>
+            <td class="px-4 py-3 text-center">
+              <button onclick="deleteTransaction(${transaction.id})" 
+                      class="text-red-600 hover:text-red-800 text-sm font-medium">
+                Delete
+              </button>
+            </td>
+          </tr>
+        `).join('');
+
+      transactionsList.innerHTML = transactionsHTML;
+    }
+
+    function deleteTransaction(id) {
+      const transaction = transactions.find(t => t.id === id);
+      showConfirmation(`Are you sure you want to delete the transaction "${transaction.name}"?`, function () {
+        transactions = transactions.filter(t => t.id !== id);
+        saveTransactions();
+        updateSummary();
+        renderTransactions();
+      });
+    }
+
+    // Initialize the app when page loads
+    init();
+  </script>
+</body>
+
+</html>
